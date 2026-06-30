@@ -1,14 +1,7 @@
 import os
 from neuralforecast import NeuralForecast
-from neuralforecast.auto import (
-    AutoRNN,
-    AutoTCN,
-    AutoDeepAR,
-    AutoNHITS,
-    AutoTiDE,
-    AutoInformer,
-)
 from codebase.load_data.config import DATASETS, DATASETS_FREQ
+from codebase.modeling.neural import build_auto_models
 
 
 for data_name, groups in DATASETS_FREQ.items():
@@ -37,14 +30,7 @@ for data_name, groups in DATASETS_FREQ.items():
         season_len = data_cls.frequency_map[group]
         n_series = ds.nunique()["unique_id"]
 
-        models = [
-            AutoRNN(h=h, cpus=15, gpus=0),
-            AutoTCN(h=h, cpus=15, gpus=0),
-            AutoDeepAR(h=h, cpus=15, gpus=0),
-            AutoNHITS(h=h, cpus=15, gpus=0),
-            AutoTiDE(h=h, cpus=15, gpus=0),
-            AutoInformer(h=h, cpus=15, gpus=0),
-        ]
+        models = build_auto_models(h)
 
         nf = NeuralForecast(models=models, freq=freq)
 

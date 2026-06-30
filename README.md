@@ -30,5 +30,43 @@ We propose a systematic framework to assess the impact of cherry-picking in time
 - `experiments/`: Contains scripts for running the experiments.
   - `analysis/`: Scripts for analyzing experimental results, including rank distribution and cherry-picking effects.
   - `run/`: Scripts for executing the experiments, including both classical and deep learning forecasting models.
+    - `7_run_neural_conditions.py`: Runs the deep-learning models on the **base / control / augmented** conditions (see below).
 
 - `requirements.txt`: Lists the Python packages required to run the code in this repository.
+
+## Base / Control / Augmented robustness experiment
+
+To separate the effect of *data augmentation* from the effect of merely *adding
+data volume*, each dataset/group is evaluated under three size-matched conditions:
+
+- **base** — the original panel, unchanged (native series count and lengths).
+- **control** — base **plus** `k` real series bootstrap-sampled (with
+  replacement) from the originals. Adds volume but no new signal.
+- **augmented** — base **plus** `k` series sampled from the transformed pool
+  (`jitter`, `scaling`, `magnitude_warp`, `time_warp` × versions; see
+  `5_transform_dataset.py`).
+
+The number of appended series `k` follows a schedule on the original series
+count `N` (`codebase/load_data/conditions.py`):
+
+| series `N` | appended `k` | augmented/control share of total |
+| --- | --- | --- |
+| `N < 5000` | `N` (double) | 50% |
+| `N ≥ 5000` | `round(0.25·N)` | 20% |
+
+All sampling is seeded and deterministic; appended series get fresh
+`unique_id`s and the originals are never modified. Each condition is
+cross-validated (last window, `test_size = h`) with the six `Auto*` models tuned
+at `num_samples = 20` HPO trials (`codebase/modeling/neural.py`), and per-series
+forecasts versus the test window are written to one CSV per
+`(dataset, group, condition)`.
+
+Run from the repository root with the root on `PYTHONPATH`:
+
+```bash
+# full run (all datasets/groups, 20 HPO samples per model)
+PYTHONPATH=. python experiments/run/7_run_neural_conditions.py
+
+# fast check: build the conditions and print sizes without training
+PYTHONPATH=. python experiments/run/7_run_neural_conditions.py --datasets M3 --dry-run
+```

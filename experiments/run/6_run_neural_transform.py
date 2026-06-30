@@ -1,15 +1,8 @@
 import os
 import pandas as pd
 from neuralforecast import NeuralForecast
-from neuralforecast.auto import (
-    AutoRNN,
-    AutoTCN,
-    AutoDeepAR,
-    AutoNHITS,
-    AutoTiDE,
-    AutoInformer,
-)
 from codebase.load_data.config import DATASETS, DATASETS_FREQ
+from codebase.modeling.neural import build_auto_models
 
 TRANSFORMED_DATA_DIR = "./assets/transformed_data"
 RESULTS_DIR = "./assets/results/transformed_by_group"
@@ -60,14 +53,7 @@ for data_name, groups in DATASETS_FREQ.items():
 
                 n_series = ds["unique_id"].nunique()
 
-                models = [
-                    AutoRNN(h=h, cpus=15, gpus=0),
-                    AutoTCN(h=h, cpus=15, gpus=0),
-                    AutoDeepAR(h=h, cpus=15, gpus=0),
-                    AutoNHITS(h=h, cpus=15, gpus=0),
-                    AutoTiDE(h=h, cpus=15, gpus=0),
-                    AutoInformer(h=h, cpus=15, gpus=0),
-                ]
+                models = build_auto_models(h)
 
                 nf = NeuralForecast(models=models, freq=freq)
 
